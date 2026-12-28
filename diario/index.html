@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mi diario</title>
+<meta name="claude:search" content="Diario personal en español, sin límite de años: cada año es un cuaderno en una estantería y se pueden añadir años pasados o futuros. Una página por día con título, texto, estado de ánimo y marcapáginas, calendario anual, recuerdos del mismo día en otros años, buscador y copia de seguridad. Cuadernos de colores sobre fondo azul. Journal, daily diary, mood tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f55d4'/%3E%3Crect x='7' y='5' width='18' height='22' rx='2' fill='%23ffc53d'/%3E%3Cpath d='M18 5h4v12l-2-2-2 2z' fill='%23ff5a4e'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--cloth:light-dark(#2f55d4,#131d4d);--board:light-dark(#1d3aa3,#0a1133);--bg:light-dark(#fff,#0d1336);--paper:light-dark(#fff,#1c2757);--ink:light-dark(#14204f,#e9edff);--soft:light-dark(#55608c,#aab5e4);--line:light-dark(#d5dcf5,#35437f);--memo:light-dark(#ffe08a,#33305f);--ribbon:#ff5a4e;--focus:light-dark(#ff5a4e,#ffc53d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,.num,.book b{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.05}
+h1{font-size:34px}h2{font-size:clamp(28px,4vw,38px)}h3{font-size:16px;font-weight:700}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+.cloth{background:var(--cloth);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.soft{color:var(--soft)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:22px;border:1.5px solid currentColor;background:none;padding:8px 18px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.main{background:#ffc53d;color:#14204f;border-color:#ffc53d}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.cloth :focus-visible{outline-color:#ffc53d}.sheet :focus-visible{outline-color:var(--focus)}
+.field{min-height:44px;font-size:16px;padding:8px 14px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
+#note{background:#ffc53d;color:#14204f;padding:10px max(5vw,16px)}#note button{margin-left:10px}
+/* Estantería */
+.top{padding:18px max(5vw,16px) 0}.top .row{margin-bottom:18px}
+#shelf{display:flex;gap:12px;align-items:flex-end;overflow-x:auto;padding:16px 6px 0;height:166px;scrollbar-width:thin}
+.book{flex:none;position:relative;width:100px;height:122px;border:0;border-radius:4px 10px 10px 4px;padding:14px 10px 10px 20px;text-align:left;color:#14204f;background:linear-gradient(90deg,#0003 0 10px,#fff4 10px 12px,#0000 12px),var(--c);display:flex;flex-direction:column;justify-content:space-between;font-size:13px;line-height:1.3;transition:height .15s}
+.book b{font-size:27px;display:block}.book[aria-pressed=true]{height:144px}
+.book.add{background:none;color:#fff;border:2px dashed #ffffffa0;padding:10px;text-align:center;justify-content:center;font-weight:600;font-size:15px}
+.board{height:14px;background:var(--board)}
+@media(prefers-reduced-motion:reduce){.book{transition:none}}
+/* Página */
+.desk{padding:clamp(22px,3vw,40px) max(3vw,12px) clamp(36px,5vw,64px)}
+.sheet{max-width:940px;margin:auto;background:var(--paper);color:var(--ink);border-radius:6px 16px 16px 6px;box-shadow:5px 5px 0 light-dark(#dfe6ff,#2b3870),10px 10px 0 var(--board);position:relative;padding:26px clamp(18px,4vw,52px) 22px clamp(34px,8vw,92px)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(20px,5.6vw,64px);width:2px;background:light-dark(#ffb1ab,#a04a55)}
+#fav{position:absolute;right:clamp(16px,4vw,44px);top:-8px;width:44px;height:92px;border:0;border-radius:0;padding:0}
+#fav svg{display:block;width:30px;height:88px;margin:auto;fill:light-dark(#e6ebff,#2b3870);stroke:var(--soft);stroke-width:1.5}#fav[aria-pressed=true] svg{fill:var(--ribbon);stroke:var(--ribbon)}
+.date{display:flex;gap:16px;align-items:center;padding-right:60px}.num{flex:none;font-size:clamp(68px,11vw,104px)}.date h2{font-size:clamp(21px,3.4vw,30px)}
+.sheet nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.sheet nav button{padding:8px 14px}
+#title{width:100%;border:0;background:none;font:400 25px/1.3 "Yeseva One",Georgia,serif;padding:6px 0;min-height:44px}
+#text{display:block;width:100%;min-height:340px;field-sizing:content;resize:vertical;border:0;border-radius:0;padding:0;font-size:18px;line-height:34px;background:repeating-linear-gradient(#0000 0 33px,var(--line) 33px 34px) local}
+#title:focus-visible,#text:focus-visible{outline:0;box-shadow:0 2px 0 var(--focus)}
+::placeholder{color:var(--soft);opacity:1}
+fieldset{border:0;margin:20px 0 0;padding:0}legend{padding:0;font-weight:700;margin-bottom:8px}
+#moods{display:flex;flex-wrap:wrap;gap:8px}#moods button{display:flex;gap:8px;align-items:center;padding:4px 14px 4px 6px;border-color:var(--line)}
+#moods svg{width:32px;height:32px}#moods [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.foot{margin-top:16px;min-height:44px}.link{border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+/* Calendario */
+#cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:28px clamp(20px,3vw,36px);margin-top:24px}
+.mo h3{margin-bottom:6px}.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:13px}
+.g span{color:var(--soft)}.g button{min-height:0;height:31px;padding:0;border:0;border-radius:6px;font-weight:400;font-size:13px}
+.g .w{background:var(--c,var(--line));font-weight:700}.g .m{color:#14204f}.g .f{box-shadow:inset 0 -4px 0 var(--ribbon)}
+.g .t{outline:2px solid var(--ribbon);outline-offset:-2px}.g [aria-current]{outline:2.5px solid var(--ink);outline-offset:1px}
+.memo{background:var(--memo)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 40px;margin-top:16px;align-items:start}
+.item{display:block;width:100%;text-align:left;border:0;border-top:1.5px solid var(--line);border-radius:0;padding:16px 0;font-weight:400}.memo .item{border-color:light-dark(#14204f40,#6b67a8)}
+.item strong,.item span,.item em{display:block;overflow-wrap:anywhere}.item strong{font:400 21px/1.25 "Yeseva One",Georgia,serif;margin:2px 0 4px}.item em{font-style:normal;white-space:pre-line}
+.item mark{background:#ffc53d;color:#14204f}
+.dot{display:inline-block!important;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 14px}.tools #q{flex:1 1 240px}.tools label{display:flex;gap:8px;align-items:center;min-height:44px}.tools label input{width:20px;height:20px;accent-color:var(--ribbon)}
+dialog{width:min(440px,calc(100% - 24px));border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:26px}dialog::backdrop{background:#0a1133b0}
+dialog form{display:grid;gap:14px}dialog .field{width:100%}dialog label{font-weight:600}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14204f;color:#fff;border:1px solid #ffffff55;padding:10px 18px;border-radius:12px;max-width:calc(100% - 32px);width:max-content;z-index:9;display:flex;gap:14px;align-items:center}
+@media(max-width:600px){#cal{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}.g{gap:2px}.g button{height:30px}.book{width:92px}}
+</style></head><body>
+<div id="note" role="status" hidden><span id="ntext"></span><button id="move" hidden>Pasarlas a mi cuenta</button></div>
+<header class="cloth"><div class="top"><div class="in">
+ <div class="row sp" style="margin-bottom:0"><h1>Mi diario</h1><button id="login" hidden>Entrar con Google</button></div>
+ <div id="shelf" role="group" aria-label="Años"></div></div></div><div class="board"></div></header>
+<main>
+<section class="cloth desk"><div class="sheet" id="sheet">
+ <button id="fav" aria-pressed="false" aria-label="Marcar esta página" title="Marcar esta página"><svg viewBox="0 0 30 88"><path d="M1 0h28v86L15 72 1 86z"/></svg></button>
+ <div class="date"><div class="num" id="num"></div><h2 id="when"></h2></div>
+ <nav aria-label="Cambiar de día"><button id="prev">Anterior</button><button id="today">Hoy</button><button id="next">Siguiente</button><input class="field" id="jump" type="date" min="1000-01-01" max="9999-12-31" aria-label="Ir a una fecha"></nav>
+ <input id="title" maxlength="200" placeholder="Título (opcional)" aria-label="Título" autocomplete="off">
+ <textarea id="text" maxlength="60000" aria-label="Texto del día"></textarea>
+ <fieldset><legend>¿Cómo ha ido el día?</legend><div id="moods"></div></fieldset>
+ <div class="row sp foot"><span class="soft" id="status" role="status"></span><span class="row"><button class="link" id="ask">Otra pregunta</button><button class="link" id="wipe">Borrar página</button></span></div>
+</div></section>
+<section class="band"><div class="in"><div class="row sp"><div><h2 id="yname"></h2><p class="soft" id="ystat" style="margin-top:6px"></p></div><button id="rmyear" hidden>Quitar este año</button></div><div id="cal"></div></div></section>
+<section class="band memo" id="memo" hidden><div class="in"><h2 id="mname"></h2><div class="cards" id="mem"></div></div></section>
+<section class="band"><div class="in"><h2>Tus páginas</h2>
+ <div class="tools"><input class="field" id="q" type="search" placeholder="Buscar en tu diario" aria-label="Buscar en tu diario"><select class="field" id="fy" aria-label="Año"></select><select class="field" id="fm" aria-label="Ánimo"></select><label><input type="checkbox" id="ff">Solo marcadas</label></div>
+ <p class="soft" id="found" role="status"></p><div class="cards" id="list"></div><button id="more" hidden style="margin-top:14px">Ver más</button></div></section>
+<section class="band cloth"><div class="in"><h2>Copia de seguridad</h2><p id="who" style="max-width:62ch;margin:10px 0 18px"></p>
+ <div class="row"><button class="main" id="save">Descargar copia</button><button id="copy">Copiar como texto</button><button id="load">Recuperar una copia</button><button id="logout" hidden>Cerrar sesión</button></div></div></section>
+</main>
+<dialog id="dy" aria-labelledby="dyh"><form id="yform"><h2 id="dyh">Añadir un año</h2><label for="ynum">Año</label><input class="field" id="ynum" type="number" inputmode="numeric" min="1000" max="9999" step="1" required><p class="soft">Puede ser pasado o futuro.</p><div class="row"><button class="main">Añadir</button><button type="button" data-x>Cancelar</button></div></form></dialog>
+<dialog id="di" aria-labelledby="dih"><form id="iform"><h2 id="dih">Recuperar una copia</h2><label for="ifile">Archivo de copia (.json)</label><input id="ifile" type="file" accept=".json,application/json"><label for="itext">O pega aquí su contenido</label><textarea class="field" id="itext" rows="4"></textarea><p class="soft">También acepta la copia de «Mi 2027». No se borra nada: si un día ya tiene texto, se conservan los dos.</p><div class="row"><button class="main">Recuperar</button><button type="button" data-x>Cancelar</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button class="link" hidden>Deshacer</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),mk=(y,m,d)=>`${y}-${p2(m)}-${p2(d)}`,key=d=>mk(d.getFullYear(),d.getMonth()+1,d.getDate());
+const day=k=>{const[y,m,d]=k.split('-');return new Date(+y,m-1,+d)},okId=k=>/^[1-9]\d{3}-\d\d-\d\d$/.test(k)&&key(day(k))===k;
+const fmt=(d,o)=>d.toLocaleDateString('es',o),cap=s=>s[0].toUpperCase()+s.slice(1),pl=(n,a,b)=>n.toLocaleString('es')+' '+(n===1?a:b),yr=k=>+k.slice(0,4);
+const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){localStorage.setItem(k,JSON.stringify(v))},try(k,v){try{LS.set(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}},keys(){try{return Object.keys(localStorage)}catch{return[]}}};
+const MOOD=[['Duro','#8d9bea',-5],['Bajo','#a5cdf5',-2],['Normal','#ffd35c',0],['Bueno','#ffa873',4],['Genial','#ff86a0',7]];
+const COVER=['#ff7a66','#ffc53d','#8fd9bf','#ffb3cf','#a9d6ff','#cdbcff','#ffa552'];
+const ASK=['¿Qué ha sido lo mejor de hoy?','¿Qué te ronda la cabeza?','¿Con quién has hablado y de qué?','¿Qué has aprendido hoy?','¿Qué te gustaría recordar de este día dentro de diez años?','¿Qué te ha hecho reír?','¿Qué ha sido difícil y cómo lo has llevado?','¿Qué agradeces hoy?','¿Qué has comido, visto o escuchado que merezca la pena apuntar?','¿Qué harías distinto si repitieras el día?','¿Cómo está tu cuerpo ahora mismo?','¿Qué esperas de mañana?'];
+
+// E: páginas guardadas. P: cambios que aún no están confirmados.
+let E={},Y={},P={},store=null,owner='',ready=false,sure=false;
+let sel=key(new Date()),today=sel,shown=20,askN=0,failed=false,tt;
+const NONE={title:'',text:'',mood:0,fav:false,at:0},at=id=>P[id]||E[id]||NONE;
+const clean=r=>({title:String(r?.title??'').slice(0,200),text:String(r?.text??''),mood:[1,2,3,4,5].includes(r?.mood)?r.mood:0,fav:!!r?.fav,at:+r?.at||0});
+const full=e=>!!(e.text.trim()||e.title.trim()||e.mood||e.fav);
+const ids=()=>[...new Set([...Object.keys(E),...Object.keys(P)])].filter(k=>okId(k)&&full(at(k))).sort();
+const years=()=>[...new Set([yr(today),yr(sel),...Object.keys(Y).filter(y=>Y[y]&&/^[1-9]\d{3}$/.test(y)).map(Number),...ids().map(yr)])].sort((a,b)=>a-b);
+const toast=(m,undo)=>{const[t,b]=$('toast').children;t.textContent=m;b.hidden=!undo;b.onclick=()=>{$('toast').hidden=true;undo()};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?9000:4500)};
+const note=(m,mv)=>{$('ntext').textContent=m;$('move').hidden=!mv;$('note').hidden=!m};
+
+/* ---------- Guardado ---------- */
+const dk=id=>`diario.draft.${owner}.${id}`,busy={},timers={};
+// Une dos versiones del mismo día sin perder texto
+function join(a,b){const x=a.text.trim(),y=b.text.trim(),n=b.at>=a.at?b:a,o=n===b?a:b;
+ return{title:n.title||o.title,text:x.includes(y)?a.text:y.includes(x)?b.text:a.text.trimEnd()+'\n\n'+b.text.trimStart(),mood:n.mood||o.mood,fav:a.fav||b.fav,at:Date.now()}}
+function edit(ch,id=sel){
+ if(!ready)return;const old=at(id);
+ P[id]={...old,...ch,at:Date.now(),base:old.base??old.at};LS.try(dk(id),P[id]);
+ clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),600);status()}
+async function flush(id){
+ if(!P[id])return true;if(!sure||!store)return false;if(busy[id])return busy[id];
+ const st=store,own=owner,p=P[id],{base,...x}=p;
+ const run=(async()=>{try{await(full(x)?st.put(id,x):st.del(id))}catch{if(own===owner){failed=true;status();clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),10000)}return false}
+  if(own!==owner)return true;failed=false;
+  if(full(x))E[id]=x;else delete E[id];
+  if(P[id]===p){delete P[id];LS.del(dk(id))}else{P[id].base=x.at;clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),0)}
+  return true})();
+ busy[id]=run;const r=await run;delete busy[id];if(own===owner)render();return r}
+function status(){const n=Object.keys(P).length;$('status').textContent=!ready?'Abriendo tu diario…':failed?'No se ha podido guardar. Volveremos a intentarlo.':n?(sure&&navigator.onLine?'Guardando…':'Guardado aquí. Se subirá cuando haya conexión.'):full(at(sel))?'Guardado':''}
+// Recupera lo que quedó a medias y lo une con lo que haya cambiado mientras tanto
+function settle(extra={}){const pre=`diario.draft.${owner}.`;
+ for(const k of LS.keys())if(k.startsWith(pre)){const id=k.slice(pre.length),d=LS.get(k);if(d&&okId(id)&&!P[id])P[id]={...clean(d),base:+d.base||0}}
+ for(const id in extra)if(okId(id)&&!P[id])P[id]={...clean(extra[id]),base:+extra[id].base||0};
+ if(!sure)return;
+ for(const id in P){const e=E[id],p=P[id];
+  if(e&&e.at===p.at){delete P[id];LS.del(dk(id));continue}
+  if(e&&e.at!==p.base){P[id]={...join(e,p),base:e.at};LS.try(dk(id),P[id])}
+  flush(id)}}
+function open(o,st){if(owner!==o){P={};E={};Y={};for(const k in timers)clearTimeout(timers[k])}owner=o;store=st;failed=false}
+
+/* En este navegador */
+const LD=()=>{const d=LS.get('diario.data')||{};return{entries:d.entries||{},years:d.years||{}}};
+const localStore={async put(id,x){const d=LD();d.entries[id]=x;LS.set('diario.data',d)},async del(id){const d=LD();delete d.entries[id];LS.set('diario.data',d)},async years(v){const d=LD();d.years=v;LS.set('diario.data',d)}};
+const take=m=>Object.fromEntries(Object.entries(m).filter(([k])=>okId(k)).map(([k,v])=>[k,clean(v)]));
+function local(msg){if(owner!=='local'||!ready){open('local',localStore);const d=LD();E=take(d.entries);Y=d.years;ready=sure=true;settle(boot.P);boot.P={}}
+ $('who').textContent='Tu diario se guarda solo en este navegador. Descarga una copia de vez en cuando'+(window.claude?.use?'.':', o entra con Google para tenerlo en todos tus dispositivos.');note(msg||'');render();see()}
+addEventListener('storage',e=>{if(owner==='local'&&e.key==='diario.data'){const d=LD();E=take(d.entries);Y=d.years;render()}});
+
+/* En una cuenta: cols.entries y cols.settings tienen la misma forma en Firebase y en Claude */
+let slow,stops=[];
+function attach(o,cols){
+ stops.forEach(f=>f());stops=[];ready=sure=false;const got={};
+ open(o,{put:(id,x)=>cols.entries.doc(id).set(x),del:id=>cols.entries.doc(id).delete(),years:v=>cols.settings.set({years:v})});render();
+ clearTimeout(slow);slow=setTimeout(()=>{if(sure||owner!==o)return;if(got.e){ready=true;settle(boot.P);boot.P={};note('Sin conexión con tu cuenta. Puedes escribir: se guarda aquí y se subirá después.');render()}else note('Tu diario está tardando en abrirse. Seguimos intentándolo.')},8000);
+ const bad=()=>{if(owner!==o)return;clearTimeout(slow);ready=sure=false;note('No se puede abrir tu diario ahora mismo. Vuelve a cargar la página.');render()};
+ const step=(k,s)=>{got[k]=1;if(!s.metadata.fromCache)got[k+'!']=1;
+  if(!sure&&got['e!']&&got['s!']){ready=sure=true;clearTimeout(slow);note('');settle(boot.P);boot.P={};pending();render();see()}else render()};
+ stops=[cols.entries.onSnapshot(s=>{if(owner!==o)return;E=take(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));step('e',s)},bad),
+  cols.settings.onSnapshot(s=>{if(owner!==o)return;Y={...(s.data()?.years||{})};step('s',s)},bad)]}
+function pending(){if(window.claude?.use)return;const n=Object.keys(LD().entries).length;note(n?`En este navegador hay ${pl(n,'página','páginas')} fuera de tu cuenta.`:'',n)}
+
+// Misma configuración pública que la app de lectura; las reglas de firestore.rules protegen los datos de cada persona
+const FB={apiKey:'AIzaSyADP-yJh_5_neFWsuk6T-MTDAgVE8GqwtY',authDomain:'habito-de-lectura-213.firebaseapp.com',projectId:'habito-de-lectura-213',storageBucket:'habito-de-lectura-213.firebasestorage.app',messagingSenderId:'77773906583',appId:'1:77773906583:web:14ae1cf681746a9efdffd2'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+async function firebase(){
+ const was=LS.get('diario.sesion');let A,U,D,auth,db;if(!was)local();
+ try{[A,U,D]=await Promise.all(['app','auth','firestore'].map(n=>import(FBV+n+'.js')));
+  const app=A.initializeApp(FB);auth=U.getAuth(app);db=D.initializeFirestore(app,{localCache:D.persistentLocalCache({tabManager:D.persistentMultipleTabManager()})})}
+ catch{if(was)note('No hay conexión con tu cuenta. Vuelve a abrir la página cuando tengas internet.');return}
+ const wrap=(ref,o)=>({set:x=>D.setDoc(ref,x,o||{}),delete:()=>D.deleteDoc(ref)}),listen=q=>(n,e)=>D.onSnapshot(q,{includeMetadataChanges:true},n,e);
+ let who;
+ U.onAuthStateChanged(auth,u=>{
+  if(who&&who!==u?.uid)return location.reload();
+  who=u?.uid||null;LS.try('diario.sesion',!!u);$('logout').hidden=!u;$('login').hidden=!!u;
+  if(!u)return local();
+  $('who').textContent=`Tu diario se guarda en la cuenta ${u.email||'de Google'} y se sincroniza entre tus dispositivos.`;
+  const s=D.doc(db,'users',u.uid,'ajustes','diario'),q=D.collection(db,'users',u.uid,'diario');
+  attach(u.uid,{entries:{doc:id=>wrap(D.doc(q,id)),onSnapshot:listen(q)},settings:{...wrap(s,{merge:true}),onSnapshot:listen(s)}})});
+ $('login').onclick=async()=>{try{const g=new U.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,g)}catch(e){
+  if(!/popup-closed|cancelled-popup/.test(e?.code))toast({'auth/popup-blocked':'El navegador ha bloqueado la ventana de Google. Permítela y vuelve a probar.','auth/unauthorized-domain':'Falta autorizar esta dirección en Firebase: Authentication, Configuración, Dominios autorizados.'}[e?.code]||'No se pudo entrar. Vuelve a intentarlo.')}};
+ $('logout').onclick=()=>{if(Object.keys(P).length)return toast('Quedan cambios sin subir. Espera a que se guarden para cerrar sesión.');U.signOut(auth).catch(()=>toast('No se pudo cerrar la sesión.'))}}
+async function connect(){
+ if(!window.claude?.use)return firebase();
+ slow=setTimeout(()=>note('Tu diario está tardando en abrirse. Seguimos intentándolo.'),10000);
+ let db,id;try{[db,id]=await Promise.all([claude.use('db'),claude.use('user').then(u=>u?.id())])}catch{}
+ clearTimeout(slow);if(!db||!id)return local('No hay acceso a tu cuenta: lo que escribas se guarda solo en este navegador.');
+ $('who').textContent='Tu diario se guarda en tu cuenta de Claude, en un espacio que solo puedes leer tú.';
+ const b='data/users/'+id;attach('claude-'+id,{entries:db.collection(b+'/lists/entries'),settings:db.doc(b+'/settings')})}
+
+/* ---------- Pantalla ---------- */
+const patch=(el,h)=>{if(el._h===h)return;const a=el.contains(document.activeElement)&&document.activeElement.dataset.k;el.innerHTML=el._h=h;if(a)el.querySelector(`[data-k="${a}"]`)?.focus({preventScroll:true})};
+const face=i=>`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="${MOOD[i][1]}"/><g fill="none" stroke="#14204f" stroke-width="2.2" stroke-linecap="round"><path d="M11 12v1M21 12v1M10 ${20-MOOD[i][2]/3}Q16 ${20+MOOD[i][2]} 22 ${20-MOOD[i][2]/3}"/></g></svg>`;
+$('moods').innerHTML=MOOD.map((m,i)=>`<button type="button" data-m="${i+1}" aria-pressed="false">${face(i)}${m[0]}</button>`).join('');
+$('fm').innerHTML='<option value="0">Cualquier ánimo</option>'+MOOD.map((m,i)=>`<option value="${i+1}">${m[0]}</option>`).join('');
+function render(){page();side()}
+function page(){
+ const d=day(sel),e=at(sel);
+ $('num').textContent=d.getDate();$('when').textContent=cap(fmt(d,{weekday:'long'}))+', '+fmt(d,{month:'long',year:'numeric'});
+ $('jump').value=sel;$('today').disabled=sel===today;$('prev').disabled=sel==='1000-01-01';$('next').disabled=sel==='9999-12-31';
+ for(const f of['title','text']){if($(f).value!==e[f])$(f).value=e[f];$(f).readOnly=!ready}
+ $('text').placeholder=ready?ASK[(d.getDate()+d.getMonth()*5+askN)%ASK.length]:'';$('ask').hidden=!!e.text;$('wipe').hidden=!full(e);
+ $('fav').setAttribute('aria-pressed',e.fav);$('fav').disabled=!ready;
+ for(const b of $('moods').children){b.setAttribute('aria-pressed',+b.dataset.m===e.mood);b.disabled=!ready}
+ status()}
+const snip=(t,q)=>{t=t.trim();let i=q?norm(t).indexOf(q):-1;if(norm(t).length!==t.length)i=-1;const a=i>90?i-60:0,s=t.slice(a,a+220);const h=i<0?esc(s):esc(t.slice(a,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length,a+220));return(a?'…':'')+h+(a+220<t.length?'…':'')};
+const item=(k,head,q)=>{const e=at(k);return`<button class="item" data-k="${k}"><span class="soft">${e.mood?`<i class="dot" style="background:${MOOD[e.mood-1][1]}"></i>`:''}${head}${e.fav?' · Marcada':''}</span>${e.title?`<strong>${snip(e.title,q)}</strong>`:''}<em>${snip(e.text,q)}</em></button>`};
+function side(){
+ const all=ids(),y=yr(sel),ys=years(),n={};for(const k of all)n[yr(k)]=(n[yr(k)]||0)+1;
+ patch($('shelf'),ys.map(v=>`<button class="book" data-k="y${v}" data-y="${v}" aria-pressed="${v===y}" style="--c:${COVER[v%7]}"><b>${v}</b>${n[v]?pl(n[v],'página','páginas'):'En blanco'}</button>`).join('')+'<button class="book add" data-k="add">Añadir año</button>');
+ const mine=all.filter(k=>yr(k)===y),words=mine.reduce((a,k)=>a+(at(k).text.match(/\S+/g)||[]).length,0);
+ $('yname').textContent='Tu '+y;$('ystat').textContent=mine.length?`${pl(mine.length,'página escrita','páginas escritas')}, ${pl(words,'palabra','palabras')}`:'Todavía no hay páginas de este año. Elige un día para empezar.';
+ $('rmyear').hidden=!(ready&&Y[y]&&!mine.length&&y!==yr(today));
+ let h='';for(let m=1;m<=12;m++){const f=new Date(y,m-1,1),off=(f.getDay()+6)%7,len=new Date(y,m,0).getDate();
+  h+=`<div class="mo"><h3>${cap(fmt(f,{month:'long'}))}</h3><div class="g">${[...'LMXJVSD'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}`;
+  for(let d=1;d<=len;d++){const k=mk(y,m,d),e=at(k),w=full(e);h+=`<button data-k="${k}" class="${w?'w':''}${e.mood?' m':''}${e.fav?' f':''}${k===today?' t':''}" style="${d===1?`grid-column:${off+1};`:''}${e.mood?`--c:${MOOD[e.mood-1][1]}`:''}"${k===sel?' aria-current="date"':''} aria-label="${d} de ${fmt(f,{month:'long'})}${w?', escrito':''}${e.mood?', '+MOOD[e.mood-1][0].toLowerCase():''}">${d}</button>`}
+  h+='</div></div>'}
+ patch($('cal'),h);
+ const mem=all.filter(k=>k.slice(5)===sel.slice(5)&&k!==sel).reverse();$('memo').hidden=!mem.length;
+ $('mname').textContent=`Otros ${fmt(day(sel),{day:'numeric',month:'long'})}`;patch($('mem'),mem.map(k=>item(k,yr(k))).join(''));
+ const fy=$('fy').value;patch($('fy'),'<option value="">Todos los años</option>'+[...ys].reverse().map(v=>`<option>${v}</option>`).join(''));$('fy').value=ys.includes(+fy)?fy:'';
+ list(all)}
+function list(all=ids()){
+ const q=norm($('q').value.trim()),fy=$('fy').value,fm=+$('fm').value,ff=$('ff').checked;
+ const l=all.filter(k=>{const e=at(k);return(!fy||k.startsWith(fy))&&(!fm||e.mood===fm)&&(!ff||e.fav)&&(!q||norm(e.title+'\n'+e.text).includes(q))}).reverse();
+ $('found').textContent=!ready?'':!all.length?'Aquí aparecerá todo lo que escribas, de cualquier año.':!l.length?'Ninguna página coincide. Prueba con otra palabra o quita algún filtro.':pl(l.length,'página','páginas');
+ patch($('list'),l.slice(0,shown).map(k=>item(k,cap(fmt(day(k),{weekday:'long',day:'numeric',month:'long',year:'numeric'})),q)).join(''));$('more').hidden=l.length<=shown}
+function go(k,scroll){if(!okId(k))return;if(P[sel]){clearTimeout(timers[sel]);flush(sel)}const y=yr(sel);sel=k;askN=0;render();if(y!==yr(k))see();if(scroll)$('sheet').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function see(){const b=$('shelf').querySelector('[aria-pressed=true]');if(b)$('shelf').scrollLeft=b.offsetLeft-$('shelf').offsetLeft-$('shelf').clientWidth/2+50}
+const step=n=>{const d=day(sel);go(key(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)))};
+// Al cambiar de año se mantiene el mismo día; el 29 de febrero pasa al 28 si no existe
+const toYear=y=>{const m=+sel.slice(5,7),d=+sel.slice(8);go(mk(y,m,Math.min(d,new Date(y,m,0).getDate())))};
+
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('today').onclick=()=>go(today);$('jump').onchange=e=>e.target.value&&go(e.target.value);
+for(const f of['title','text'])$(f).oninput=e=>{edit({[f]:e.target.value});$('ask').hidden=!!$('text').value;$('wipe').hidden=!full(at(sel))};
+$('moods').onclick=e=>{const b=e.target.closest('[data-m]');if(b){const m=+b.dataset.m;edit({mood:at(sel).mood===m?0:m});render()}};
+$('fav').onclick=()=>{edit({fav:!at(sel).fav});render()};
+$('ask').onclick=()=>{askN++;page();$('text').focus()};
+$('wipe').onclick=()=>{const id=sel,{title,text,mood,fav}=at(id);edit({title:'',text:'',mood:0,fav:false});render();toast('Página borrada',()=>{edit({title,text,mood,fav},id);go(id)})};
+$('shelf').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.y)return toYear(+b.dataset.y);if(!ready)return;$('ynum').value=Math.min(9999,years().at(-1)+1);$('dy').showModal();$('ynum').select()};
+async function setYear(y,on){const old=Y;Y={...Y,[y]:on};try{if(!sure)throw 0;const w=store.years(Y);render();await w}catch{Y=old;render();toast('No se pudo guardar el año. Comprueba la conexión y vuelve a intentarlo.')}}
+$('yform').onsubmit=e=>{e.preventDefault();const y=+$('ynum').value;$('dy').close();if(!Y[y])setYear(y,true);toYear(y)};
+$('rmyear').onclick=()=>{const y=yr(sel);setYear(y,false);go(today)};
+for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
+for(const i of['cal','mem','list'])$(i).onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k,true)};
+for(const i of['q','fy','fm','ff'])$(i).oninput=()=>{shown=20;list()};$('more').onclick=()=>{shown+=40;list()};
+
+/* ---------- Copias ---------- */
+const dump=()=>JSON.stringify({app:'mi-diario',years:Object.keys(Y).filter(y=>Y[y]).map(Number),entries:Object.fromEntries(ids().map(k=>{const{base,...x}=at(k);return[k,x]}))},null,1);
+const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch{toast('No se pudo copiar')}};
+if(window.claude?.use)$('save').textContent='Copiar copia de seguridad';
+$('save').onclick=()=>{if(!ready)return;if(window.claude?.use)return clip(dump(),'Copiada. Pégala en un archivo y guárdalo.');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download=`mi-diario-${today}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('copy').onclick=()=>ready&&clip(ids().map(k=>{const e=at(k);return[cap(fmt(day(k),{weekday:'long',day:'numeric',month:'long',year:'numeric'})),e.title,e.mood?'Ánimo: '+MOOD[e.mood-1][0]:'',e.text.trim()].filter(Boolean).join('\n')}).join('\n\n----------\n\n'),'Diario copiado como texto');
+$('load').onclick=()=>{if(sure)$('di').showModal();else toast('Tu diario aún se está abriendo. Prueba en unos segundos.')};
+async function bring(m,ys){
+ const todo=[];for(const id in m){if(!okId(id))continue;const n=clean(m[id]),o=at(id);if(!full(n))continue;
+  const j=full(o)?join(o,n):{...n,at:n.at||Date.now()};if(['title','text','mood','fav'].every(f=>j[f]===o[f]))continue;P[id]={...j,base:o.base??o.at};LS.try(dk(id),P[id]);todo.push(id)}
+ const extra=ys.filter(y=>Number.isInteger(+y)&&y>=1000&&y<=9999&&!Y[y]);if(extra.length){Y={...Y,...Object.fromEntries(extra.map(y=>[y,true]))};await store.years(Y)}
+ render();let good=true;for(let i=0;i<todo.length;i+=8)for(const r of await Promise.all(todo.slice(i,i+8).map(flush)))good&&=r;return{n:todo.length,good}}
+$('iform').onsubmit=async e=>{e.preventDefault();let d;try{d=JSON.parse($('ifile').files[0]?await $('ifile').files[0].text():$('itext').value)}catch{}
+ if(!d?.entries||typeof d.entries!=='object')return toast('Eso no parece una copia del diario. Elige el archivo .json completo.');
+ $('di').close();e.target.reset();try{const r=await bring(d.entries,Array.isArray(d.years)?d.years:[]);toast(r.n?pl(r.n,'página recuperada','páginas recuperadas'):'Ya tenías todo lo que hay en esa copia')}catch{toast('No se pudo recuperar todo. Vuelve a intentarlo.')}};
+$('move').onclick=async e=>{e.target.disabled=true;try{const d=LD(),r=await bring(d.entries,Object.keys(d.years).filter(y=>d.years[y]));if(!r.good)throw 0;LS.del('diario.data');note('');toast('Tus páginas ya están en tu cuenta')}catch{toast('No se pudieron pasar todas. Siguen en este navegador; vuelve a intentarlo.')}e.target.disabled=false};
+
+/* ---------- Arranque ---------- */
+const boot={P:{}};
+setInterval(()=>{const k=key(new Date());if(k!==today){if(sel===today&&!full(at(sel)))sel=k;today=k;render()}},20000);
+addEventListener('online',status);addEventListener('offline',status);
+const hot=window.claude?.hot;hot?.snapshot(()=>({sel,P,q:$('q').value}));
+const start=d=>{if(okId(d?.sel||''))sel=d.sel;$('q').value=d?.q||'';if(d?.P)boot.P=d.P;render();see();connect()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
