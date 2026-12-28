@@ -163,8 +163,8 @@ function attach(o,cols){
   cols.settings.onSnapshot(s=>{if(owner!==o)return;Y={...(s.data()?.years||{})};step('s',s)},bad)]}
 function pending(){if(window.claude?.use)return;const n=Object.keys(LD().entries).length;note(n?`En este navegador hay ${pl(n,'página','páginas')} fuera de tu cuenta.`:'',n)}
 
-// Misma configuración pública que la app de lectura; las reglas de firestore.rules protegen los datos de cada persona
-const FB={apiKey:'AIzaSyADP-yJh_5_neFWsuk6T-MTDAgVE8GqwtY',authDomain:'habito-de-lectura-213.firebaseapp.com',projectId:'habito-de-lectura-213',storageBucket:'habito-de-lectura-213.firebasestorage.app',messagingSenderId:'77773906583',appId:'1:77773906583:web:14ae1cf681746a9efdffd2'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+// Configuración pública del Firebase propio del diario; las reglas de firestore.rules protegen los datos de cada persona
+const FB={apiKey:'AIzaSyCqULH2MxFwMXLwpXHgNvmE5a8NltM7pfo',authDomain:'diary-b1602.firebaseapp.com',projectId:'diary-b1602',storageBucket:'diary-b1602.firebasestorage.app',messagingSenderId:'527209176294',appId:'1:527209176294:web:622a765c034c2ff3c4ef27'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 async function firebase(){
  const was=LS.get('diario.sesion');let A,U,D,auth,db;if(!was)local();
  try{[A,U,D]=await Promise.all(['app','auth','firestore'].map(n=>import(FBV+n+'.js')));
