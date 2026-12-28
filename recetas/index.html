@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mis recetas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍲</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <div class="ancho cabecera">
+    <a class="marca" href="#/">Mis recetas</a>
+    <a class="boton limon" href="#/nueva">Añadir receta</a>
+  </div>
+  <div class="azulejo" aria-hidden="true"></div>
+</header>
+<div id="cuenta" class="ancho" hidden>
+  <span id="cuenta-texto"></span>
+  <button id="entrar" hidden>Entrar con Google</button>
+  <button id="pasar" hidden>Pasarlas a mi cuenta</button>
+</div>
+<main id="vista" class="ancho" tabindex="-1"></main>
+<footer class="ancho"><span id="quien"></span> <button id="salir" class="enlace" hidden>Cerrar sesión</button></footer>
+<div id="aviso" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
