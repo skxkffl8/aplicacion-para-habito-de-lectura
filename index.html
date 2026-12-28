@@ -156,22 +156,26 @@ async function firebase(){
  try{[A,U,D2]=await Promise.all(['app','auth','firestore'].map(n=>import(FBV+n+'.js')));
   const app=A.initializeApp(FB);auth=U.getAuth(app);
   db=D2.initializeFirestore(app,{localCache:D2.persistentLocalCache({tabManager:D2.persistentMultipleTabManager()})})}
- catch{if(!LS.get('lectura.sesion'))return local();clearTimeout(slow);return note('No hay conexión con tu cuenta. Vuelve a abrir la página cuando tengas internet.')}
+ catch(e){if(!LS.get('lectura.sesion')){local();$('acct').hidden=$('login').hidden=false;$('login').textContent='Volver a intentarlo';$('login').onclick=()=>location.reload();$('acctxt').textContent='No se ha podido cargar el acceso con Google. Revisa la conexión o desactiva el bloqueador de anuncios en esta página.';return}clearTimeout(slow);return note('No hay conexión con tu cuenta. Vuelve a abrir la página cuando tengas internet.')}
  // Sin conexión, Firestore guarda en el dispositivo y confirma más tarde: no bloquear el formulario
  const soon=p=>{let late=false;p.catch(e=>{if(late)fail(e)});return Promise.race([p,new Promise(r=>setTimeout(()=>{late=true;r()},2000))])},clean=x=>JSON.parse(JSON.stringify(x));
  const wrap=(ref,merge)=>({set:x=>soon(D2.setDoc(ref,clean(x),{merge:!!merge})),delete:()=>soon(D2.deleteDoc(ref))}),listen=q=>(n,e)=>D2.onSnapshot(q,{includeMetadataChanges:true},n,e);
- let who;
+ let who,inapp=false;
  U.onAuthStateChanged(auth,u=>{
   if(who!==undefined&&who!==(u?.uid||null)&&who!==null)return location.reload();
   who=u?.uid||null;LS.set('lectura.sesion',!!u);$('logout').hidden=!u;
-  if(!u){$('acct').hidden=$('login').hidden=false;$('acctxt').textContent='Entra para ver tus lecturas en todos tus dispositivos.';return local()}
+  if(!u){$('acct').hidden=$('login').hidden=false;$('acctxt').textContent=inapp?'Google no deja entrar desde el navegador de otra app. Abre esta página en Chrome o Safari.':'Entra para ver tus lecturas en todos tus dispositivos.';return local()}
   mode='';Object.assign(S,{settings:{},books:[],sessions:[],notes:[]});$('acct').hidden=$('login').hidden=true;$('who').textContent=`Se guardan en la cuenta ${u.email||'de Google'} y se sincronizan entre tus dispositivos.`;
   const st=D2.doc(db,'users',u.uid,'ajustes','settings');cols={settings:{...wrap(st,true),onSnapshot:listen(st)}};
   for(const k of KINDS){const q=D2.collection(db,'users',u.uid,k);cols[k]={doc:id=>wrap(D2.doc(q,id)),onSnapshot:listen(q)}}
   clearTimeout(slow);wait();render();attach()});
  $('login').onclick=async()=>{try{const g=new U.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,g)}catch(e){
   const m={'auth/popup-blocked':'El navegador ha bloqueado la ventana de Google. Permítela y vuelve a probar.','auth/unauthorized-domain':'Falta autorizar esta dirección en Firebase: Authentication, Configuración, Dominios autorizados.','auth/operation-not-allowed':'Falta activar el acceso con Google en Firebase Authentication.','auth/configuration-not-found':'Falta activar Authentication en Firebase.'}[e?.code];
-  if(!/popup-closed|cancelled-popup/.test(e?.code))toast(m||'No se pudo entrar. Vuelve a intentarlo.')}};
+  if(e?.code==='auth/cancelled-popup-request')return;
+  // El mensaje se queda en pantalla, con el código, para poder leerlo con calma
+  $('acctxt').textContent=(m||{'auth/popup-closed-by-user':'La ventana de Google se cerró antes de terminar. Si no la cerraste tú, prueba en Chrome o Safari.','auth/network-request-failed':'No hay conexión con Google. Revisa internet o desactiva el bloqueador de anuncios.'}[e?.code]||'No se pudo entrar. Vuelve a intentarlo.')+` (${e?.code||e?.message||'sin código'})`}};
+ // Google rechaza el acceso desde navegadores incrustados en otras apps
+ if(/; wv\)|FBAN|FBAV|Instagram|Line\/|KAKAOTALK|NAVER\(/i.test(navigator.userAgent))inapp=true
  $('logout').onclick=()=>U.signOut(auth).catch(fail)}
 
 // Copia, importación y paso de datos del navegador a la cuenta
