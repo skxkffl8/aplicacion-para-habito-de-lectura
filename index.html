@@ -99,6 +99,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600}.wine inpu
 <dialog id="dlg" aria-labelledby="dh"><h2 id="dh"></h2><form id="form"></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
+'use strict'; // sin esto, las funciones del bloque sustituyen a las del navegador (window.open)
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -191,7 +192,7 @@ async function merge(d){
  return l.length}
 $('move').onclick=async e=>{e.target.disabled=true;try{const n=await merge(LS.get('lectura.data'));try{localStorage.removeItem('lectura.data')}catch{}pending();toast(pl(n,'anotación pasada','anotaciones pasadas')+' a tu cuenta')}catch(x){fail(x)}e.target.disabled=false};
 $('copyall').onclick=async()=>{if(!mode)return fail({code:'loading'});try{await navigator.clipboard.writeText(JSON.stringify({app:'lectura',settings:S.settings,books:S.books,sessions:S.sessions,notes:S.notes}));toast('Copiado. Pégalo en «Importar datos» de la otra versión.')}catch{toast('No se pudo copiar')}};
-$('import').onclick=()=>open('import');
+$('import').onclick=()=>openForm('import');
 
 // Racha: un día suelto sin leer no la rompe; dos seguidos, sí
 function streak(){const r=new Set(S.sessions.filter(s=>num(s.min)).map(s=>s.date));let d=new Date(),n=0,miss=0;if(!r.has(key(d)))d=add(d,-1);
@@ -321,7 +322,7 @@ const F={
  notes:r=>[r.id?'Editar cita':'Añadir cita',[['text','Cita o idea','textarea',r.text,1],['book','Libro','select',r.book??$('tbook').value,0,[['','Sin libro concreto'],...S.books.map(b=>[b.id,b.title])]],['page','Página','number',r.page]]],
  import:()=>['Importar datos',[['data','Pega aquí los datos copiados','textarea','',1,0,'En la otra versión: Progreso, Copiar todos mis datos. Lo que ya tengas aquí no se borra ni se duplica.']]],
  settings:r=>['Tu plan',[['goal','Minutos al día','number',r.goal,1,0,'Mejor poco y fácil: puedes subirlo cuando te salga solo.'],['cue','Después de…','text',r.cue,1,0,'Algo que ya haces cada día: cenar, el café, acostar a los niños.'],['place','Leeré en…','text',r.place,1],['time','Hora aproximada','time',r.time,1],['year','Libros que quieres leer este año','number',r.year,1]]]};
-function open(kind,r={},vals){
+function openForm(kind,r={},vals){
  D={kind,r,vals:vals||{}};const[h,f]=F[kind](r);$('dh').textContent=h;
  $('form').innerHTML=f.map(([n,l,t,v,req,o,hint])=>{v=D.vals[n]??v??'';const at=`id="f-${n}" name="${n}" ${req?'required':''}`;
   return `<label for="f-${n}">${l}${t==='select'?`<select ${at}>${o.map(x=>`<option value="${esc(x[0])}" ${x[0]===v?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`:t==='textarea'?`<textarea ${at} rows="3">${esc(v)}</textarea>`:`<input ${at} type="${t}" ${t==='number'?`inputmode="numeric" min="${req?1:0}" max="${n==='min'||n==='goal'?1440:99999}"`:''} ${n==='date'?`max="${key(new Date())}"`:''} value="${esc(v)}">`}${hint?`<small>${hint}</small>`:''}</label>`}).join('')+`<div class="row"><button class="main">Guardar</button><button type="button" id="dx">Cancelar</button>${r.id?'<button type="button" class="link" id="dd">Eliminar</button>':''}</div>`;
@@ -361,11 +362,11 @@ document.addEventListener('click',async e=>{
  if(a==='copy'){const n=S.notes.find(x=>x.id===id);try{await navigator.clipboard.writeText(n.text+(book(n.book)?`\n— ${book(n.book).title}`:''));toast('Copiado')}catch{toast('No se pudo copiar')}}
  else if(a==='done'){const k=book(id);await put('books',id,{...k,status:'terminado',done:key(new Date()),page:num(k.pages)||num(k.page)});toast('Libro terminado. Enhorabuena.')}
  else if(a==='start')await put('books',id,{...book(id),status:'leyendo'});
- else open(a,id?S[a].find(x=>x.id===id):{})}catch(x){fail(x)}});
+ else openForm(a,id?S[a].find(x=>x.id===id):{})}catch(x){fail(x)}});
 $('go').onclick=()=>{if(!T)T={on:true,start:Date.now(),acc:0,began:key(new Date()),book:$('tbook').value};else if(T.on){T.acc=elapsed();T.on=false}else{T.on=true;T.start=Date.now()}saveT()};
-$('fin').onclick=()=>{T.acc=elapsed();T.on=false;saveT();open('sessions',{timer:1,date:T.began,min:Math.min(1440,Math.max(1,Math.round(T.acc/6e4))),book:T.book})};
+$('fin').onclick=()=>{T.acc=elapsed();T.on=false;saveT();openForm('sessions',{timer:1,date:T.began,min:Math.min(1440,Math.max(1,Math.round(T.acc/6e4))),book:T.book})};
 $('cancel').onclick=e=>{const b=e.target;if(!b._s){b._s=1;b.textContent='¿Seguro? Descartar';setTimeout(()=>{b._s=0;b.textContent='Descartar'},4000);return}b._s=0;b.textContent='Descartar';T=null;saveT()};
-$('man').onclick=()=>open('sessions');$('addbook').onclick=()=>open('books');$('addnote').onclick=()=>open('notes');$('editplan').onclick=()=>open('settings',set());
+$('man').onclick=()=>openForm('sessions');$('addbook').onclick=()=>openForm('books');$('addnote').onclick=()=>openForm('notes');$('editplan').onclick=()=>openForm('settings',set());
 $('tbook').onchange=e=>{LS.set('lectura.libro',e.target.value);if(T){T.book=e.target.value;saveT()}};
 $('q').oninput=notes;$('more').onclick=()=>{shown+=40;render()};
 $('shelf').onclick=e=>{if(e.target.dataset.k){picked=e.target.dataset.k;shelf()}};
@@ -376,7 +377,7 @@ addEventListener('hashchange',route);
 let today=key(new Date()),saved=null;
 setInterval(()=>{if(T?.on)tick();const k=key(new Date());if(k!==today){today=k;render()}},1000);
 addEventListener('storage',e=>{if(e.key==='lectura.timer'){T=LS.get('lectura.timer');tick()}});
-function reopen(){if(saved?.kind&&F[saved.kind]&&!D)open(saved.kind,saved.r,saved.vals);saved=null}
+function reopen(){if(saved?.kind&&F[saved.kind]&&!D)openForm(saved.kind,saved.r,saved.vals);saved=null}
 const hot=window.claude?.hot;hot?.snapshot(()=>({d:D&&{kind:D.kind,r:D.r,vals:D.vals},q:$('q').value}));
 const start=d=>{saved=d?.d;$('q').value=d?.q||'';if(mode)reopen()};
 hot?.ready?hot.ready(start):start(hot?.data);
