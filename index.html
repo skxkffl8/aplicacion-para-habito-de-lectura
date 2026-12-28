@@ -56,7 +56,7 @@ blockquote{margin:0 0 6px;font:400 21px/1.4 Gloock,Georgia,serif;white-space:pre
 dialog{width:min(520px,calc(100% - 24px));max-height:92%;overflow:auto;border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:24px}dialog::backdrop{background:#1c0a11b0}
 dialog form{display:grid;gap:14px;margin-top:16px}dialog label{display:grid;gap:4px;font-weight:600}dialog small{font-weight:400;font-size:14px;color:var(--soft)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b0b16;color:#fff;border:1px solid #ffffff44;padding:12px 18px;border-radius:8px;max-width:calc(100% - 32px);width:max-content;z-index:9}
-#note{background:var(--sun);color:#3a0818;padding:10px max(5vw,16px)}
+#note,#acct{background:var(--sun);color:#3a0818;padding:10px max(5vw,16px)}#acct{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#acct button{border-color:#3a0818}
 .empty{padding:20px 0;max-width:48ch}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}.wine .chips [aria-pressed=true]{background:var(--sun);color:#3a0818;border-color:var(--sun)}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600}.wine input{background:#ffffff14;border-color:#ffffff66;color:#fff}.wine input::placeholder{color:#ffdbe2}
@@ -65,6 +65,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600}.wine inpu
 @media(max-width:760px){.pick{grid-template-columns:minmax(0,1fr);gap:36px}.front{aspect-ratio:auto;min-height:180px}.hero,.two{grid-template-columns:minmax(0,1fr)}.hero{gap:26px}#clock{font-size:84px}}
 </style></head><body>
 <p id="note" role="status" hidden></p>
+<div id="acct" hidden><span id="acctxt"></span><button id="login" hidden>Entrar con Google</button><button id="move" hidden>Pasarlas a mi cuenta</button></div>
 <nav aria-label="Secciones"><div class="in"><a href="#hoy">Hoy</a><a href="#libros">Libros</a><a href="#elegir">Elegir</a><a href="#notas">Citas</a><a href="#progreso">Progreso</a></div></nav>
 <main>
 <section id="v-hoy">
@@ -92,7 +93,8 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600}.wine inpu
 <section id="v-notas" hidden><div class="band"><div class="in"><div class="row sp"><h1 style="font-size:40px">Citas e ideas</h1><button class="main" id="addnote">Añadir cita</button></div><p style="margin:18px 0 0"><input id="q" type="search" placeholder="Buscar por texto, libro o autor" aria-label="Buscar citas"></p><div class="list" id="notes"></div></div></div></section>
 <section id="v-progreso" hidden><div class="band"><div class="in"><h1 style="font-size:40px;margin-bottom:24px">Tu progreso</h1><div class="figs" id="tot"></div></div></div>
  <div class="band tint"><div class="in two"><div><h3>Minutos por semana</h3><div class="cols" id="weeks"></div></div><div><h3>Qué días lees más</h3><div id="wdays"></div></div></div></div>
- <div class="band"><div class="in"><h2>Sesiones</h2><div class="list" id="sess"></div><button id="more" hidden>Ver más</button></div></div></section>
+ <div class="band"><div class="in"><h2>Sesiones</h2><div class="list" id="sess"></div><button id="more" hidden>Ver más</button></div></div>
+ <div class="band tint"><div class="in"><h2>Tus datos</h2><p id="who" style="margin:10px 0 16px;max-width:62ch"></p><div class="row"><button id="copyall">Copiar todos mis datos</button><button id="import">Importar datos</button><button id="logout" hidden>Cerrar sesión</button></div></div></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dh"><h2 id="dh"></h2><form id="form"></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -130,20 +132,62 @@ async function del(kind,id){
 const fail=e=>toast(e?.code==='loading'?'Tus datos aún se están cargando. Prueba en unos segundos.':e?.code==='quota_exceeded'?'No queda espacio para guardar más.':'No se pudo guardar. Comprueba la conexión y vuelve a intentarlo.');
 const loaded=()=>mode==='local'||['settings','books','sessions','notes'].every(k=>got[k]);
 
-async function connect(){
- const c=window.claude;
- const local=()=>{mode='local';Object.assign(S,LS.get('lectura.data')||{});if(c)note('No hay acceso a tu cuenta: lo que anotes se guarda solo en este navegador.');render();reopen()};
- if(!c?.use)return local();
- const slow=setTimeout(()=>note('Está tardando en cargar tus datos. Seguimos intentándolo.'),10000);
- let db,id;try{[db,id]=await Promise.all([c.use('db'),c.use('user').then(u=>u?.id())])}catch{}
- if(!db||!id){clearTimeout(slow);return local()}
- const base='data/users/'+id;cols={settings:db.doc(base+'/settings'),books:db.collection(base+'/lists/books'),sessions:db.collection(base+'/lists/sessions'),notes:db.collection(base+'/lists/notes')};
+// Configuración pública de Firebase: lo que protege los datos son las reglas de firestore.rules
+const FB={apiKey:'AIzaSyADP-yJh_5_neFWsuk6T-MTDAgVE8GqwtY',authDomain:'habito-de-lectura-213.firebaseapp.com',projectId:'habito-de-lectura-213',storageBucket:'habito-de-lectura-213.firebasestorage.app',messagingSenderId:'77773906583',appId:'1:77773906583:web:14ae1cf681746a9efdffd2'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const KINDS=['books','sessions','notes'],count=d=>KINDS.reduce((a,k)=>a+(Array.isArray(d?.[k])?d[k].length:0),0);
+let slow;
+const wait=()=>slow=setTimeout(()=>note('Está tardando en cargar tus datos. Seguimos intentándolo.'),10000);
+function local(msg){clearTimeout(slow);mode='local';Object.assign(S,LS.get('lectura.data')||{});note(msg||'');render();reopen()}
+function attach(){
  for(const k in cols)cols[k].onSnapshot(s=>{
   S[k]=k==='settings'?(s.data()||{}):s.docs.map(d=>({...d.data(),id:d.id}));
   if(!s.metadata.fromCache)got[k]=1;
-  if(loaded()&&mode!=='db'){mode='db';clearTimeout(slow);note('');reopen()}
-  render()},()=>{clearTimeout(slow);mode='';note('Se perdió la conexión con tus datos. Vuelve a abrir la página para seguir guardando.')});
-}
+  if(loaded()&&mode!=='db'){mode='db';clearTimeout(slow);note('');reopen();pending()}
+  render()},()=>{clearTimeout(slow);mode='';note('No se puede acceder a tus datos. Vuelve a abrir la página para seguir guardando.')})}
+async function connect(){
+ const c=window.claude;
+ if(!c?.use)return firebase();
+ wait();let db,id;try{[db,id]=await Promise.all([c.use('db'),c.use('user').then(u=>u?.id())])}catch{}
+ if(!db||!id)return local('No hay acceso a tu cuenta: lo que anotes se guarda solo en este navegador.');
+ const base='data/users/'+id;cols={settings:db.doc(base+'/settings'),books:db.collection(base+'/lists/books'),sessions:db.collection(base+'/lists/sessions'),notes:db.collection(base+'/lists/notes')};
+ $('who').textContent='Se guardan en tu cuenta de Claude. Cópialos si quieres llevarlos a otra versión de la app.';attach()}
+async function firebase(){
+ let A,U,D2,auth,db;wait();$('who').textContent='Se guardan solo en este navegador.';
+ try{[A,U,D2]=await Promise.all(['app','auth','firestore'].map(n=>import(FBV+n+'.js')));
+  const app=A.initializeApp(FB);auth=U.getAuth(app);
+  db=D2.initializeFirestore(app,{localCache:D2.persistentLocalCache({tabManager:D2.persistentMultipleTabManager()})})}
+ catch{if(!LS.get('lectura.sesion'))return local();clearTimeout(slow);return note('No hay conexión con tu cuenta. Vuelve a abrir la página cuando tengas internet.')}
+ // Sin conexión, Firestore guarda en el dispositivo y confirma más tarde: no bloquear el formulario
+ const soon=p=>{let late=false;p.catch(e=>{if(late)fail(e)});return Promise.race([p,new Promise(r=>setTimeout(()=>{late=true;r()},2000))])},clean=x=>JSON.parse(JSON.stringify(x));
+ const wrap=(ref,merge)=>({set:x=>soon(D2.setDoc(ref,clean(x),{merge:!!merge})),delete:()=>soon(D2.deleteDoc(ref))}),listen=q=>(n,e)=>D2.onSnapshot(q,{includeMetadataChanges:true},n,e);
+ let who;
+ U.onAuthStateChanged(auth,u=>{
+  if(who!==undefined&&who!==(u?.uid||null)&&who!==null)return location.reload();
+  who=u?.uid||null;LS.set('lectura.sesion',!!u);$('logout').hidden=!u;
+  if(!u){$('acct').hidden=$('login').hidden=false;$('acctxt').textContent='Entra para ver tus lecturas en todos tus dispositivos.';return local()}
+  mode='';Object.assign(S,{settings:{},books:[],sessions:[],notes:[]});$('acct').hidden=$('login').hidden=true;$('who').textContent=`Se guardan en la cuenta ${u.email||'de Google'} y se sincronizan entre tus dispositivos.`;
+  const st=D2.doc(db,'users',u.uid,'ajustes','settings');cols={settings:{...wrap(st,true),onSnapshot:listen(st)}};
+  for(const k of KINDS){const q=D2.collection(db,'users',u.uid,k);cols[k]={doc:id=>wrap(D2.doc(q,id)),onSnapshot:listen(q)}}
+  clearTimeout(slow);wait();render();attach()});
+ $('login').onclick=async()=>{try{const g=new U.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,g)}catch(e){
+  const m={'auth/popup-blocked':'El navegador ha bloqueado la ventana de Google. Permítela y vuelve a probar.','auth/unauthorized-domain':'Falta autorizar esta dirección en Firebase: Authentication, Configuración, Dominios autorizados.','auth/operation-not-allowed':'Falta activar el acceso con Google en Firebase Authentication.','auth/configuration-not-found':'Falta activar Authentication en Firebase.'}[e?.code];
+  if(!/popup-closed|cancelled-popup/.test(e?.code))toast(m||'No se pudo entrar. Vuelve a intentarlo.')}};
+ $('logout').onclick=()=>U.signOut(auth).catch(fail)}
+
+// Copia, importación y paso de datos del navegador a la cuenta
+function pending(){if(window.claude?.use)return;const n=count(LS.get('lectura.data'));$('acct').hidden=$('move').hidden=!n;$('acctxt').textContent=`En este navegador hay ${pl(n,'anotación hecha','anotaciones hechas')} sin entrar en tu cuenta.`}
+const PICK={books:r=>r.title&&{title:String(r.title),author:String(r.author||''),status:['leyendo','pendiente','terminado','abandonado'].includes(r.status)?r.status:'pendiente',pages:num(r.pages),page:num(r.page),done:String(r.done||''),hook:String(r.hook||''),at:String(r.at||'')},
+ sessions:r=>/^\d{4}-\d\d-\d\d$/.test(r.date)&&num(r.min)&&{date:r.date,min:num(r.min),book:String(r.book||''),from:num(r.from),to:num(r.to),at:String(r.at||'')},
+ notes:r=>r.text&&{text:String(r.text),book:String(r.book||''),page:num(r.page),at:String(r.at||'')}};
+async function merge(d){
+ if(!mode)throw{code:'loading'};const l=[];
+ for(const k of KINDS){const has=new Set(S[k].map(x=>x.id));for(const x of Array.isArray(d[k])?d[k]:[]){const c=x&&/^[\w-]{1,80}$/.test(x.id)&&!has.has(x.id)&&PICK[k](x);if(c)l.push([k,x.id,c])}}
+ for(let i=0;i<l.length;i+=5)await Promise.all(l.slice(i,i+5).map(x=>put(...x)));
+ if(d.settings&&typeof d.settings==='object'){const o=d.settings,n={};for(const k of['goal','year'])if(num(o[k]))n[k]=num(o[k]);for(const k of['cue','place','time'])if(typeof o[k]==='string')n[k]=o[k];if(Array.isArray(o.no))n.no=o.no.filter(x=>x?.t).map(x=>({t:String(x.t),a:String(x.a||''),r:x.r==='leido'?'leido':'no'})).slice(-150);if(Object.keys(n).length)await put('settings','',{...n,...S.settings})}
+ return l.length}
+$('move').onclick=async e=>{e.target.disabled=true;try{const n=await merge(LS.get('lectura.data'));try{localStorage.removeItem('lectura.data')}catch{}pending();toast(pl(n,'anotación pasada','anotaciones pasadas')+' a tu cuenta')}catch(x){fail(x)}e.target.disabled=false};
+$('copyall').onclick=async()=>{if(!mode)return fail({code:'loading'});try{await navigator.clipboard.writeText(JSON.stringify({app:'lectura',settings:S.settings,books:S.books,sessions:S.sessions,notes:S.notes}));toast('Copiado. Pégalo en «Importar datos» de la otra versión.')}catch{toast('No se pudo copiar')}};
+$('import').onclick=()=>open('import');
 
 // Racha: un día suelto sin leer no la rompe; dos seguidos, sí
 function streak(){const r=new Set(S.sessions.filter(s=>num(s.min)).map(s=>s.date));let d=new Date(),n=0,miss=0;if(!r.has(key(d)))d=add(d,-1);
@@ -271,6 +315,7 @@ const F={
  books:r=>[r.id?'Editar libro':'Añadir libro',[['title','Título','text',r.title,1],['author','Autor','text',r.author],['status','Estado','select',r.status||'leyendo',0,[['leyendo','Leyendo'],['pendiente','Por leer'],['terminado','Terminado'],['abandonado','Abandonado']]],['pages','Páginas en total','number',r.pages],['page','Página por la que vas','number',r.page]]],
  sessions:r=>[r.id?'Editar sesión':T&&r.timer?'Buen rato de lectura':'Anotar lectura',[['date','Día','date',r.date||key(new Date()),1],['min','Minutos leídos','number',r.min,1],['book','Libro','select',r.book??$('tbook').value,0,[['','Sin libro concreto'],...S.books.map(b=>[b.id,b.title])]],['to','¿En qué página te has quedado?','number',r.to||''],...(r.id?[]:[['idea','Una frase o idea para recordar','textarea','',0,0,'Opcional. Se guarda en Citas.']])]],
  notes:r=>[r.id?'Editar cita':'Añadir cita',[['text','Cita o idea','textarea',r.text,1],['book','Libro','select',r.book??$('tbook').value,0,[['','Sin libro concreto'],...S.books.map(b=>[b.id,b.title])]],['page','Página','number',r.page]]],
+ import:()=>['Importar datos',[['data','Pega aquí los datos copiados','textarea','',1,0,'En la otra versión: Progreso, Copiar todos mis datos. Lo que ya tengas aquí no se borra ni se duplica.']]],
  settings:r=>['Tu plan',[['goal','Minutos al día','number',r.goal,1,0,'Mejor poco y fácil: puedes subirlo cuando te salga solo.'],['cue','Después de…','text',r.cue,1,0,'Algo que ya haces cada día: cenar, el café, acostar a los niños.'],['place','Leeré en…','text',r.place,1],['time','Hora aproximada','time',r.time,1],['year','Libros que quieres leer este año','number',r.year,1]]]};
 function open(kind,r={},vals){
  D={kind,r,vals:vals||{}};const[h,f]=F[kind](r);$('dh').textContent=h;
@@ -290,6 +335,7 @@ $('form').addEventListener('submit',async e=>{
  me.id=me.id||r.id||uid(); // mismo id si hay que reintentar
  try{
   if(!mode)throw{code:'loading'};
+  if(kind==='import'){let d;try{d=JSON.parse(v.data)}catch{}if(!d||d.app!=='lectura'){me.busy=0;return toast('Eso no parece una copia de la app. Copia los datos otra vez y pégalos enteros.')}const n=await merge(d);$('dlg').close();toast(n?pl(n,'anotación importada','anotaciones importadas'):'No había nada nuevo que importar');return}
   if(kind==='settings')await put('settings','',{...S.settings,...v});
   else if(kind==='books'){if(v.pages)v.page=Math.min(v.page,v.pages);await put('books',me.id,{at,...r,...v,done:v.status==='terminado'?r.done||key(new Date()):''})}
   else if(kind==='notes')await put('notes',me.id,{at,...r,...v});
