@@ -166,9 +166,8 @@ const find=async(k,f,v)=>mode==='local'?S[k].filter(x=>x[f]===v):store.find(k,f,
 const safe=p=>p.catch(()=>{});
 
 // Configuración pública de Firebase: los datos los protegen las reglas de firestore.rules.
-// Las colecciones empiezan por «escritura_» y no se mezclan con las de ninguna otra app.
-// Para usar un proyecto de Firebase propio basta con cambiar FB.
-const FB={apiKey:'AIzaSyADP-yJh_5_neFWsuk6T-MTDAgVE8GqwtY',authDomain:'habito-de-lectura-213.firebaseapp.com',projectId:'habito-de-lectura-213',storageBucket:'habito-de-lectura-213.firebasestorage.app',messagingSenderId:'77773906583',appId:'1:77773906583:web:14ae1cf681746a9efdffd2'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+// Proyecto propio de Papel y tinta, distinto del de la app de lectura.
+const FB={apiKey:'AIzaSyBGRcL3bj9viyOuB1F8tkJ3fMHvTGfLp2Y',authDomain:'write-it-baby.firebaseapp.com',projectId:'write-it-baby',storageBucket:'write-it-baby.firebasestorage.app',messagingSenderId:'821726135491',appId:'1:821726135491:web:52dc642a460678b6524e76'},FBV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 let who='Tus textos se guardan solo en este navegador.',logout=null;
 const say=m=>{const b=$('boot');if(b)b.textContent=m;else toast(m)};
 const wait=()=>{clearTimeout(slow);slow=setTimeout(()=>say('Está tardando en cargar tus textos. Seguimos intentándolo.'),10000)};
